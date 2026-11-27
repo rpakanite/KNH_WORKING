@@ -131,8 +131,9 @@ def 숨김자리(settings: dict) -> set[tuple[int, int]]:
     rows, cols = grid_size(settings)
     기본 = 기본세로(settings)
     extra = set(추가자리(settings))
-    return {(r, c) for r in range(기본 + 1, rows + 1) for c in range(1, cols + 1)
-            if (r, c) not in extra}
+    기본가로 = int((settings.get("격자") or {})["가로"])
+    return {(r, c) for r in range(1, rows + 1) for c in range(1, cols + 1)
+            if (r > 기본 or c > 기본가로) and (r, c) not in extra}
 
 
 빈책상이름 = "(빈 책상)"
