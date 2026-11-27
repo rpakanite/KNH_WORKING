@@ -109,10 +109,40 @@ def set_grid(settings: dict, 가로: int, 세로: int, today: date | None = None
     return settings
 
 
+def 추가자리(settings: dict) -> list[tuple[int, int]]:
+    """격자 밖에 따로 더한 책상(예: 5행 6열). 교실.추가자리 = [[행, 열], ...]"""
+    return [(int(r), int(c)) for r, c in ((settings.get("교실") or {}).get("추가자리") or [])]
+
+
+def 기본세로(settings: dict) -> int:
+    return int((settings.get("격자") or {})["세로"])
+
+
 def grid_size(settings: dict) -> tuple[int, int]:
-    """(행 수, 열 수) = (세로, 가로)."""
+    """(행 수, 열 수) = (세로, 가로). 추가 책상이 더 뒤쪽 행에 있으면 그 행까지 포함한다."""
     grid = settings.get("격자") or {}
-    return int(grid["세로"]), int(grid["가로"])
+    rows = max([int(grid["세로"])] + [r for r, _ in 추가자리(settings)])
+    cols = max([int(grid["가로"])] + [c for _, c in 추가자리(settings)])
+    return rows, cols
+
+
+def 숨김자리(settings: dict) -> set[tuple[int, int]]:
+    """추가 책상 때문에 늘어난 행에서, 책상이 없는 칸(그림에 그리지 않는다)."""
+    rows, cols = grid_size(settings)
+    기본 = 기본세로(settings)
+    extra = set(추가자리(settings))
+    return {(r, c) for r in range(기본 + 1, rows + 1) for c in range(1, cols + 1)
+            if (r, c) not in extra}
+
+
+빈책상이름 = "(빈 책상)"
+
+
+def 빈책상필요(settings: dict) -> bool:
+    """교실.추가자리_앉힘 이 켜져 있으면, 추가 책상에도 학생을 앉히고
+    대신 기존 자리 중 하나(뒷줄)를 추가로 비운다 — 가상 학생 '(빈 책상)' 으로 푼다."""
+    교실 = settings.get("교실") or {}
+    return bool(추가자리(settings)) and bool(교실.get("추가자리_앉힘"))
 
 
 # ------------------------------------------------------------------ 명렬표 --
@@ -538,15 +568,18 @@ def blocked_seats(settings: dict, rules: list[dict] | None = None) -> set[tuple[
         if rule.get("종류") == "빈자리":
             for r, c in rule.get("자리들", []):
                 막힌자리.add((int(r), int(c)))
+    막힌자리 |= 숨김자리(settings)
     return 막힌자리
 
 
 def build_problem(settings: dict, rules: list[dict] | None = None,
                   행제한: int | None = None) -> Problem:
     rows, cols = grid_size(settings)
-    students = settings.get("학생") or []
+    students = list(settings.get("학생") or [])
     if not students:
         raise SeatError("학생 명단이 비어 있습니다.")
+    if 빈책상필요(settings):
+        students.append({"번호": 0, "이름": 빈책상이름, "성별": ""})
     rules = settings.get("조건", []) if rules is None else rules
     교실 = settings.get("교실") or default_settings()["교실"]
 
@@ -564,6 +597,9 @@ def build_problem(settings: dict, rules: list[dict] | None = None,
         )
 
     domains = {n: list(seats) for n in 이름들}
+    if 빈책상이름 in domains:               # 추가로 비는 자리는 기본 격자의 맨 뒷줄에 모은다
+        뒷줄 = 기본세로(settings)
+        domains[빈책상이름] = [s for s in seats if s[0] == 뒷줄] or list(seats)
     adj, near, far, diff_block = [], [], [], []
     짝제한: dict[str, dict] = {}
     무리제한: list[tuple] = []
@@ -828,7 +864,7 @@ def solve(settings: dict, rules: list[dict] | None = None, seed: int | None = No
     rng = random.Random(seed)
     정책 = (settings.get("교실") or {}).get("빈자리", "뒤쪽")
 
-    if 정책 == "뒤쪽":
+    if 정책 == "뒤쪽" and not 빈책상필요(settings):
         시작 = _최소사용행(settings, 실제조건)
         for 행제한 in range(시작, rows):
             배치 = _시도(settings, rules, 행제한, rng, max(4, restarts // 5), node_limit // 3)
@@ -938,6 +974,7 @@ def render_text(settings: dict, 배치: dict) -> str:
     rows, cols = grid_size(settings)
     labels = seat_labels(settings, 배치)
     막힌자리 = blocked_seats(settings)
+    숨김 = 숨김자리(settings)
     폭 = max([8] + [_w(v) + 2 for v in labels.values()])
 
     행순서, 열순서, 교탁아래 = 표시순서(settings)
@@ -954,7 +991,9 @@ def render_text(settings: dict, 배치: dict) -> str:
     for i, r in enumerate(행순서):
         칸들 = []
         for c in 열순서:
-            if (r, c) in 막힌자리:
+            if (r, c) in 숨김:
+                칸들.append(" " * 폭)
+            elif (r, c) in 막힌자리:
                 칸들.append(_pad("✕", 폭))
             else:
                 칸들.append(_pad(labels.get((r, c), ""), 폭))
@@ -991,6 +1030,7 @@ def _draw_seatmap(settings: dict, 배치: dict, 제목: str | None = None,
     GAP = gap or globals()["GAP"]
     rows, cols = grid_size(settings)
     막힌자리 = blocked_seats(settings)
+    숨김 = 숨김자리(settings)
     자리별 = {}
     for s in settings.get("학생", []):
         자리 = 배치.get(s["이름"])
@@ -1012,7 +1052,9 @@ def _draw_seatmap(settings: dict, 배치: dict, 제목: str | None = None,
     p.append(f'<text x="{너비/2:.0f}" y="38" text-anchor="middle" font-size="24" '
              f'font-weight="700" fill="#1f2328">{_esc(제목)}</text>')
     p.append(f'<text x="{너비/2:.0f}" y="60" text-anchor="middle" font-size="13" '
-             f'fill="#6b7280">{cols}열 × {rows}행 · {오늘}</text>')
+             f'fill="#6b7280">{cols}열 × {기본세로(settings)}행'
+             + (f' + 추가 책상 {len(추가자리(settings))}개' if 추가자리(settings) else '')
+             + f' · {오늘}</text>')
 
     # 교탁 — 교사 시점이면 그림 아래쪽(교사가 서는 쪽)에 둔다
     교탁x = (너비 - 교탁폭) / 2
@@ -1026,6 +1068,8 @@ def _draw_seatmap(settings: dict, 배치: dict, 제목: str | None = None,
         y = 머리높이 + i * (SEAT_H + GAP)
         for j, c in enumerate(열순서):
             x = PAD + j * (SEAT_W + GAP)
+            if (r, c) in 숨김:
+                continue
             if (r, c) in 막힌자리:
                 p.append(f'<rect x="{x}" y="{y}" width="{SEAT_W}" height="{SEAT_H}" rx="10" '
                          f'fill="#fafafa" stroke="#e5e7eb" stroke-dasharray="6 5"/>')

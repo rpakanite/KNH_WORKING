@@ -435,5 +435,19 @@ def _run_all() -> int:
     return 1 if 실패 else 0
 
 
+def test_추가_책상에_학생을_앉힌다():
+    s = E.default_settings()
+    s["격자"] = {"가로": 3, "세로": 2, "설정일": "2026-01-01"}
+    s["학생"] = E.numbered_students(6)
+    s["교실"]["추가자리"] = [[3, 2]]
+    s["교실"]["추가자리_앉힘"] = True
+    assert E.grid_size(s) == (3, 3)
+    assert (3, 1) in E.blocked_seats(s) and (3, 2) not in E.blocked_seats(s)
+    배치 = E.solve(s, seed=1)
+    assert 배치[E.빈책상이름][0] == 2              # 추가로 비는 자리는 기본 격자 맨 뒷줄
+    assert sum(1 for n, v in 배치.items() if v == (3, 2) and n != E.빈책상이름) == 1
+    assert "추가 책상 1개" in E.render_svg(s, 배치)
+
+
 if __name__ == "__main__":
     raise SystemExit(_run_all())
