@@ -19,3 +19,7 @@ for n,t in d.items():
             hits.append((n,name,t[max(0,m.start()-12):m.end()+12]))
 for h in hits: print(" | ".join(h))
 print("자동 점검 적발:", len(hits))
+# R9 같은 문구 안 부사·표현 반복
+rep=[(n,w,t.count(w)) for n,t in d.items() for w in ["한 해 동안","꾸준히","성실히","묵묵히","한결같이","충실히","적극적으로","세심하게"] if t.count(w)>=2]
+for r in rep: print("R9 문구 내 반복 |", r)
+print("반복 적발:", len(rep))
