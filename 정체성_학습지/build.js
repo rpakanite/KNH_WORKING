@@ -1,6 +1,6 @@
 const fs=require('fs');
 const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ShadingType,BorderStyle,AlignmentType,VerticalAlign,TextDirection,HeightRule,TableLayoutType}=require('docx');
-const LH=530;
+const LH=465;
 const F='맑은 고딕', CORAL='CF5745', GRAY='54534E', BG='F2F0E1', LINE='B9B7A8';
 const W=10006; // content width (A4 11906 - 1000 - 900)
 const r=(t,o={})=>new TextRun({text:t,font:F,size:20,...o});
@@ -15,7 +15,7 @@ const lines=(n,first='')=>new Table({width:{size:7766,type:WidthType.DXA},column
 const header=new Table({width:{size:W+700,type:WidthType.DXA},columnWidths:[7406,2000,1300],layout:TableLayoutType.FIXED,borders:{top:nb,bottom:nb,left:nb,right:nb,insideHorizontal:nb,insideVertical:nb},
  rows:[new TableRow({height:{value:2000,rule:HeightRule.EXACT},children:[
   new TableCell({width:{size:7406,type:WidthType.DXA},borders:NB,verticalAlign:VerticalAlign.BOTTOM,children:[
-    p([r('중학교 1학년 · 생각을 키우는 시간',{size:18,color:GRAY})],{spacing:{after:60}}),
+    p([r('중학교 1학년 · 도덕',{size:18,color:GRAY})],{spacing:{after:60}}),
     p([r('나는 누구일까요? ',{size:40,bold:true}),r('나를 찾는 보고서',{size:40,bold:true,color:CORAL})],{spacing:{after:120}})]}),
   new TableCell({width:{size:2000,type:WidthType.DXA},borders:NB,shading:{type:ShadingType.CLEAR,fill:CORAL,color:'auto'},verticalAlign:VerticalAlign.BOTTOM,margins:{left:200,bottom:200},children:[
     p([r('산나비',{size:28,bold:true,color:'FFFFFF'})],{spacing:{after:0}}),
@@ -50,22 +50,22 @@ const body=new Table({width:{size:W,type:WidthType.DXA},columnWidths:lw,layout:T
   lines(1,'①                              ②                              ③'),
  ]),
  row(['2. 이야기 속으로'],[
-  p('주인공은 몸을 잃고 "인격 데이터"로만 남았어요. 그런데도 끝까지 딸 마리를 찾아가요.'),
-  q('그래도 주인공은 마리의 아빠일까요?    ( 그렇다  /  아니다 )'),
+  p('주인공은 몸을 잃고 "인격 데이터"(사람의 생각과 기억을 컴퓨터에 옮긴 것)로만 남았어요. 그런데도 끝까지 딸 마리를 찾아가요.'),
+  q('그래도 주인공은 마리의 아빠일까요?    ( 아빠다  /  아빠가 아니다 )'),
   p([r('그렇게 생각한 까닭',{size:18,color:GRAY})],{spacing:{after:0}}),lines(2),
  ]),
  row(['3. 기억과 나'],[
-  p('마고 그룹은 주인공에게 "딸이 죽었다"는 가짜 기억을 넣었어요. 그래서 주인공은 복수에 나섰어요. 기억을 되찾은 뒤에는 하모니카로 "산나비"를 연주해 마리를 구해요.'),
+  p('마고 그룹은 주인공에게 "딸이 죽었다"는 가짜 기억을 넣어 복수하게 만들었어요.'),
   q('가짜 기억 때문에 한 행동도 주인공 "자신"의 행동일까요? 내 생각과 까닭을 써 보세요.'),
-  lines(2),
+  lines(3),
  ]),
  row(['4. 나를 나로','    만드는 것'],[
-  q('아래 네 가지 중 "나"를 만드는 데 중요한 순서대로 1~4를 써 보세요.'),
-  p([r('기억 (     )        선택 (     )        관계 (     )        몸 (     )',{size:22})],{spacing:{before:60,after:80}}),
+  q('아래 다섯 가지 중 "나"를 만드는 데 중요한 순서대로 1~5를 써 보세요.'),
+  p([r('기억 (    )     선택 (    )     관계 (    )     몸 (    )     마음·성격 (    )',{size:22})],{spacing:{before:60,after:80}}),
   p([r('1위로 고른 까닭',{size:18,color:GRAY})],{spacing:{after:0}}),lines(2),
  ]),
  row(['5. 정리하기'],[
-  q('다른 사람과 나를 구분하는 것은 무엇일까요? 앞의 답을 바탕으로 써 보세요.'),
+  q('다른 사람과 나를 구분하는 것은 무엇일까요? 앞의 답을 바탕으로, 산나비 주인공의 예를 하나 들어 써 보세요.'),
   p([r('다른 사람과 나를 구분하는 것은 "                                        "이에요.',{size:22})],{spacing:{before:80,after:80}}),
   p([r('왜냐하면',{size:18,color:GRAY})],{spacing:{after:0}}),lines(3),
  ],true),
@@ -74,6 +74,6 @@ const body=new Table({width:{size:W,type:WidthType.DXA},columnWidths:lw,layout:T
 const doc=new Document({
  background:{color:BG},
  styles:{default:{document:{run:{font:F,size:20}}}},
- sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:0,bottom:600,left:1000,right:200,header:0,footer:300}}},
+ sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:0,bottom:400,left:1000,right:200,header:0,footer:300}}},
   children:[header,p('',{spacing:{after:200}}),info,bar(),body,bar()]}]});
 Packer.toBuffer(doc).then(b=>{fs.writeFileSync('identity_worksheet.docx',b);console.log('ok')});
