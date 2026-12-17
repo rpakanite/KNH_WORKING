@@ -45,8 +45,10 @@ BANNED = [
      "지식재산권 출원·등록 사실 기재 불가", REF_YUI + " 3-아"),
     (r"해외|어학\s*연수|유학",
      "어학연수·봉사활동 등 해외 활동실적 기재 불가", REF_YUI + " 3-자"),
-    (r"아버지|어머니|부모님|아빠|엄마|부친|모친|삼촌|이모부?|고모부?|외삼촌|할아버지|할머니|친척|가업",
+    (r"아버지|어머니|부모님|아빠|엄마|부친|모친|삼촌|이모(?!저모|작)부?|고모부?|외삼촌|할아버지|할머니|친척|가업",
      "부모(친인척 포함)의 사회·경제적 지위(직업·직장·직위 등)를 암시하는 내용인지 확인", REF_YUI + " 3-차"),
+    (r"가정\s*환경|한부모|조손|기초\s*생활\s*수급|차상위|상담\s*내용|상담에서",
+     "가정환경·상담 내용 등 지나치게 개인적인 정보는 입력하지 않음", "15_행특 p116, K1 p3"),
     (r"장학생|장학금",
      "장학생·장학금 관련 내용 기재 불가", REF_YUI + " 3-카"),
     (r"[가-힣]{2,}대학교|[가-힣]{2,}대학(?!생|원|입시)|[가-힣]+대\s*(?:교수|병원|학생)",
@@ -57,7 +59,9 @@ BANNED = [
      "방과후학교 활동은 세특·행특 등 어떤 항목에도 기재 불가", "12b p104, 15_행특 p116"),
     (r"K-?MOOC|MOOC|KOCW",
      "K-MOOC·MOOC·KOCW 관련 사항 기재 불가", "12b p104"),
-    (r"유튜브|YouTube|네이버|구글|Google|카카오|삼성|애플|넷플릭스|챗\s*GPT|ChatGPT|제미나이|Gemini|클로드|Claude|뤼튼|인스타그램|틱톡|페이스북",
+    (r"유네스코|유니세프|(?<![가-힣])유엔|(?<![A-Za-z])UN(?![A-Za-z])|(?<![A-Za-z])EU(?![A-Za-z])|OECD|WHO|통계청|금융감독원|경찰서|소방서|박물관|미술관|과학관|도서관(?=에서|을 방문)",
+     "기관명 입력 불가 — 일반 명사로 바꾸기(국제기구, 국가 통계 기관, 지역 박물관 등). 교육관련기관만 허용", REF_YUI + " 3-타, K1 p1, K2 p3"),
+    (r"유튜브|YouTube|네이버|구글|Google|카카오톡|카카오|삼성|애플|넷플릭스|챗\s*GPT|ChatGPT|오픈\s*AI|OpenAI|제미나이|Gemini|클로드|Claude|뤼튼|인스타그램|틱톡|페이스북|엑셀|파워포인트|한글\s*프로그램|캔바|Canva|패들렛|Padlet|미리캔버스|띵커벨|구글\s*클래스룸|줌|Zoom",
      "특정 상호명(기업·서비스명) 기재 불가 — 일반 명칭(동영상 공유 플랫폼, 생성형 AI 도구 등)으로 바꿀 것", REF_YUI + " 3-타"),
     (r"[가-힣]{2,4}\s*(?:강사|작가|교수|박사)(?:님)?(?:의|가|를|와|과|에게)",
      "특정 강사명(참여한 강의의 강사) 기재 불가 — 이름이 들어갔는지 확인", REF_YUI + " 3-타"),
@@ -120,26 +124,28 @@ SPELL = [
     (r"띄고|띠고|띄며|띠며|띈|띤", None, "'띄다'(눈에 보이다)와 '띠다'(성질·빛깔을 가지다) 구분 확인"),
     (r"맞추|맞히", None, "'맞히다'(정답을 맞힘)와 '맞추다'(서로 비교·조정) 구분 확인"),
     (r"가르치|가리키", None, "'가르치다'(지식 전달)와 '가리키다'(지목) 구분 확인"),
-    (r"던지|든지", None, "'-던지'(과거 회상)와 '-든지'(선택) 구분 확인"),
+    (r"(?<=[가-힣])(?:던지|든지)(?![지거는며고려기])", None, "'-던지'(과거 회상)와 '-든지'(선택) 구분 확인"),
 ]
 
 # 관찰 불가 서술어(수정 추천만)
 UNOBSERVABLE = [
-    (r"느끼[고며어었]|느낌|느낀|느꼈", "내면의 감정 — 교사가 직접 볼 수 없음. 그 감정이 드러난 말·행동(예: 소감문에서 ~라고 밝힘, ~하는 모습을 보임)으로 바꾸기"),
+    (r"느끼[고며어었]|느낌|느낀(?! (?:바를|점을|점과|바와) (?:[가-힣]+ ){0,3}(?:발표|작성|기록|정리|공유))|느꼈", "내면의 감정 — 교사가 직접 볼 수 없음. 그 감정이 드러난 말·행동(예: 소감문에서 ~라고 밝힘, ~하는 모습을 보임)으로 바꾸기"),
     (r"깨닫|깨달", "내면의 인식 — '~을 설명함', '~의 차이를 비교하여 정리함'처럼 관찰된 수행으로 바꾸기"),
     (r"알게 되|알게 됨|알게 되었", "내면의 앎 — 그 앎이 드러난 결과물·발표 내용으로 바꾸기"),
     (r"생각하[게였며고]|생각함|생각을 가짐|생각했", "내면 사고 — 발표·글·토론에서 드러난 주장이나 근거로 바꾸기"),
-    (r"다짐|결심|각오", "내면 의지 — 실제로 이어진 행동 변화로 바꾸기"),
-    (r"희망하|바라[며고는]|꿈꾸|원하[며고는]", "내면 희망 — 진로 희망은 진로활동 항목에서 근거와 함께, 행동으로 드러난 탐색 과정으로 바꾸기"),
+    (r"다짐하|다짐함|결심|각오", "내면 의지 — 실제로 이어진 행동 변화로 바꾸기(학교 지침 K1: '다짐함.' 지양)"),
+    (r"희망하|바라[며고는]|꿈꾸|(?<![가-힣])원하[며고는]", "내면 희망 — 진로 희망은 진로활동 항목에서 근거와 함께, 행동으로 드러난 탐색 과정으로 바꾸기"),
     (r"흥미를 (?:느끼|느낌|가지|가짐|갖)|관심을 (?:가지|가짐|가졌|갖)|좋아하|즐거워|즐기", "흥미·선호 — 흥미가 드러난 구체적 행동(추가 자료 탐색, 질문 등)으로 바꾸기"),
-    (r"이해하게 됨|이해하게 되|이해함|이해했", "이해 여부 — 이해를 보여 준 수행(설명함, 적용하여 풀이함 등)으로 바꾸기"),
+    (r"이해하게 됨|이해하게 되|이해함|이해했", "이해 여부 — 이해를 보여 준 수행(설명함, 적용하여 풀이함 등)으로 바꾸기(학교 지침 K1: '이해함.' 지양)"),
+    (r"인식함|인식하[고며였]|인지함|인지하[고며였]|고민함|고민하[고며였]|내면화",
+     "내면 인식 — 학교 지침 K1의 '셀프 생기부' 표현(인식함 등) — 작성함·발표함·기록함처럼 드러난 행동으로 바꾸기"),
     (r"뿌듯|보람|감동|자신감을 얻|성취감", "정서 상태 — 그 정서가 드러난 관찰 가능한 행동으로 바꾸기"),
-    (r"마음|성품|인성이|심성", "내면 특성 — 그런 특성이 드러난 구체적 장면으로 보충하기"),
+    (r"(?<!열린 )마음(?!껏)|성품|인성이|심성", "내면 특성 — 그런 특성이 드러난 구체적 장면으로 보충하기"),
 ]
 
 # 학생 관점(교사 관점 아님) — 수정 추천만
 STUDENT_VIEW = [
-    (r"(?<![가-힣])(?:나는|내가|나의|저는|제가|저의|우리는|우리가)(?![가-힣])", "1인칭 주어 — 학생이 쓴 글(자기평가·소감문) 문장을 옮긴 것으로 보임. 교사가 관찰한 3인칭 서술로 바꾸기"),
+    (r"(?<![가-힣])(?:나는|내가|나의|나와|저는|제가|저의|우리는|우리가)(?![가-힣])", "1인칭 주어 — 학생이 쓴 글(자기평가·소감문) 문장을 옮긴 것으로 보임. 교사가 관찰한 3인칭 서술로 바꾸기"),
     (r"싶[다어었은음]|싶다고", "학생의 바람을 학생 목소리로 서술 — '~하고자 ~함'처럼 교사가 본 행동으로 바꾸기"),
     (r"[가-힣]+(?:했다|였다|었다|았다|한다|된다|이다)(?=[.\s]|$)", "평서형 종결(~했다/~이다)은 학생 글(일기·소감문) 문체 — 교사 관찰 기록 문체(명사형 종결)로 바꾸기"),
     (r"(?:라고|다고|자고) (?:말함|밝힘|소감을|함\.)", "학생의 자기 진술에 기댄 서술 — 교사가 직접 확인한 행동 근거를 함께 쓰기"),
@@ -223,6 +229,8 @@ def rows_to_records(rows):
 
 def read_input(path: Path):
     suf = path.suffix.lower()
+    if suf == ".json":  # parse_neis.py 등에서 만든 레코드 목록(limit·simkey·nosim·checks 지정 가능)
+        return json.loads(path.read_text(encoding="utf-8"))
     if suf in (".xlsx", ".xlsm"):
         import openpyxl
         wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
@@ -255,6 +263,88 @@ def read_input(path: Path):
 # ---------------------------------------------------------------------------
 # 검사기
 # ---------------------------------------------------------------------------
+SCHOOL_STYLE = [
+    (r"[가-힣]*(?:었|았|였|했)음(?=\.)", "과거형 종결(~었음.) 지양 — 현재형(~함.)으로 쓰기", "K1 p1 (학교 지침)"),
+    (r"[가-힣]+ 수 있음(?=\.)", "가능성 표현(~할 수 있음.) 지양 — 관찰된 사실로 쓰기", "K1 p1 (학교 지침)"),
+]
+
+
+def school_date_findings(text, kind):
+    """창체 특기사항: 임원 임기·교외 활동 외에는 활동 날짜를 쓰지 않음(학교 지침)."""
+    out = []
+    if kind != "창체":
+        return out
+    for mm in re.finditer(r"\(\d{4}\.\d{2}\.\d{2}\.[^)]*\)", text):
+        before = text[max(0, mm.start() - 25):mm.start()]
+        if re.search(r"회장|부회장|임원|부장|자치회|위원", before):
+            continue
+        out.append({"cat": "기재요령", "ranges": [[mm.start(), mm.end()]], "auto": True, "check": True,
+                    "reason": "임원 임기·교외 활동 외에는 특기사항에 활동 날짜를 쓰지 않음(교내 활동은 '활동명+개별적 특성'으로)",
+                    "ref": "K1 p2, K2 p4 (학교 지침)"})
+    return out
+
+
+def club_entries(text):
+    """동아리활동 특기사항을 부서별 항목으로 나눈다: [(머리 시작, 머리 끝, 본문 끝, 부서명)]"""
+    heads = []
+    i = 0
+    while i < len(text):
+        if text[i] == "(" and (i == 0 or text[i - 1] == "\n" or text[max(0, i - 2):i] == ". " or text[i - 1] == " " and text[i - 2] in ".)"):
+            depth, j = 0, i
+            while j < len(text):
+                depth += text[j] == "("
+                depth -= text[j] == ")"
+                if depth == 0:
+                    break
+                j += 1
+            name = text[i + 1:j]
+            if not re.match(r"\d{4}\.", name):
+                heads.append((i, j + 1, name))
+            i = j + 1
+            continue
+        i += 1
+    out = []
+    for k, (a, b, name) in enumerate(heads):
+        end = heads[k + 1][0] if k + 1 < len(heads) else len(text)
+        while end > b and text[end - 1].isspace():
+            end -= 1
+        out.append((a, b, end, name))
+    return out
+
+
+def club_findings(text):
+    out = []
+    ref = "K2 p5-6 (학교 지침)"
+    for a, b, end, name in club_entries(text):
+        body = text[b:end].strip()
+        bs = text.find(body, b) if body else b
+        nb = neis_bytes(body)
+        if "자율동아리" in name:
+            club = name.split(":")[0].strip()
+            if body and (body.endswith(".") or re.search(r"[함임됨음]\.?$", body)):
+                out.append({"cat": "기재요령", "ranges": [[bs, bs + len(body)]], "auto": True,
+                            "reason": "자율동아리는 동아리명과 필요시 소개(동아리명·공백 포함 30자 이내)만 입력 — '~동아리'로 끝나는 명사형으로, 문장형·마침표 불가(학생 활동 서술 불가)",
+                            "ref": "10_창체 p79, K1 p2, " + ref})
+            elif body and len(club) + 1 + len(body) > 30:
+                out.append({"cat": "기재요령", "ranges": [[bs, bs + len(body)]], "auto": True,
+                            "reason": f"자율동아리 소개는 동아리명·공백 포함 30자 이내(현재 {len(club) + 1 + len(body)}자)",
+                            "ref": "10_창체 p79, " + ref})
+        elif "방과후학교스포츠클럽" in name or "청소년단체" in name:
+            if body:
+                out.append({"cat": "기재요령", "ranges": [[bs, bs + len(body)]], "auto": True,
+                            "reason": "정규교육과정 이외 학교스포츠클럽·청소년단체는 클럽(단체)명만 입력, 특기사항 입력 불가",
+                            "ref": "10_창체 p79, " + ref})
+        elif "학교스포츠클럽" in name:
+            if nb > 300:
+                out.append({"cat": "기재요령", "ranges": [[bs, bs + len(body)]], "auto": True,
+                            "reason": f"정규교육과정 내 학교스포츠클럽 특기사항은 학기별 300Byte 이내(현재 {nb}Byte)", "ref": ref})
+        else:
+            if nb > 800:
+                out.append({"cat": "기재요령", "ranges": [[bs, bs + len(body)]], "auto": True,
+                            "reason": f"정규교육과정 내 동아리활동 특기사항은 800Byte 이내(현재 {nb}Byte)", "ref": ref})
+    return out
+
+
 def regex_findings(text, table, cat, has_fix=False):
     out = []
     for item in table:
@@ -323,7 +413,7 @@ def ending_findings(text, kiwi):
         ok = False
         if "가" <= last <= "힣":
             jong = (ord(last) - 0xAC00) % 28
-            ok = jong == 16  # ㅁ 받침(함·임·음·됨 등)
+            ok = jong in (16, 10)  # ㅁ 받침(함·임·음·됨 등), ㄻ 받침(베풂·만듦·이끎 등)
         if not ok:
             toks = kiwi.tokenize(core)
             if toks and toks[-1].tag in ("ETN",):
@@ -403,6 +493,56 @@ def yul_findings(text):
     return out
 
 
+SPACE_RULES = [
+    (r"(?<=[가-힣])(간)(?=[의에을를이 ,.]|$)", r"(부원|학생|친구|친구들|모둠|조원|구성원|팀원|세대|국가|지역|남녀|상호|동료|부서|학급|계층|이웃|가족)$",
+     "'간'(사이·관계)은 의존 명사라 띄어 씀"),
+    (r"(?<=[가-힣])(시)(?=[에 ,]|$)", r"(발생|필요|사용|활동|진행|참여|발표|작업|실험|토론|경기|제작|작성|수행|이동|비상|위급|문제)$",
+     "'-ㄹ 때'를 뜻하는 '시'는 의존 명사라 띄어 씀"),
+    (r"(?<=[가-힣])(중)(?=[에이인 ,.]|$)", r"(진행|활동|수업|수행|참여|탐색|경기|토론|대화|발표|작업|실험|학습|연습|준비|이동|공부|운동)$",
+     "'중'(무엇을 하는 동안)은 의존 명사라 띄어 씀"),
+    (r"(?<=[가-힣])(등)(?=[을를이의에과 ,.]|$)", r"[가-힣]{2,}$", "'등'은 의존 명사라 앞말과 띄어 씀"),
+]
+
+
+def nnb_spacing_findings(text, kiwi):
+    """확실한 띄어쓰기 오류만: 관형형 어미 바로 뒤에 붙은 의존 명사(할수, 하는것 등)와 자주 틀리는 의존 명사."""
+    out = []
+    toks = kiwi.tokenize(text)
+    for a, b in zip(toks, toks[1:]):
+        if b.tag == "NNB" and a.tag == "ETM" and b.start == a.start + a.len and b.form not in ("ㄹ", "ᆯ"):
+            # 어절 범위
+            s0 = text.rfind(" ", 0, b.start) + 1
+            e0 = b.start + b.len
+            while e0 < len(text) and not text[e0].isspace():
+                e0 += 1
+            seg = text[s0:e0]
+            k = b.start - s0
+            if k <= 0:
+                continue
+            out.append({"cat": "띄어쓰기", "ranges": [[s0, e0]], "auto": True, "check": True,
+                        "reason": f"의존 명사 '{b.form}'은 앞말과 띄어 씀",
+                        "fix": seg[:k] + " " + seg[k:]})
+    for pat, prev_pat, why in SPACE_RULES:
+        for mm in re.finditer(pat, text):
+            s0 = text.rfind(" ", 0, mm.start()) + 1
+            prev = text[s0:mm.start()]
+            if not re.search(prev_pat, prev):
+                continue
+            e0 = mm.end()
+            while e0 < len(text) and not text[e0].isspace() and text[e0] not in ",.":
+                e0 += 1
+            seg = text[s0:e0]
+            out.append({"cat": "띄어쓰기", "ranges": [[s0, e0]], "auto": True, "check": True,
+                        "reason": why, "fix": prev + " " + text[mm.start():e0]})
+    seen, uniq = set(), []
+    for f in out:
+        key = tuple(f["ranges"][0])
+        if key not in seen:
+            seen.add(key)
+            uniq.append(f)
+    return uniq
+
+
 def kiwi_typo_findings(text, kiwi):
     out = []
     for t in kiwi.tokenize(text, typos="basic"):
@@ -460,7 +600,11 @@ def cov_to_ranges(cov, idx, text):
 def similarity(records, n, threshold):
     groups = {}
     for i, r in enumerate(records):
-        groups.setdefault((r["반"], r["영역"]), []).append(i)
+        if r.get("nosim"):
+            r["sim_max"] = 0.0
+            continue
+        key = r.get("simkey") or f'{r["반"]}|{r["영역"]}'
+        groups.setdefault((r["반"], key), []).append(i)
     matrix = []
     for (ban, area), members in groups.items():
         normed = {i: norm_chars(records[i]["text"]) for i in members}
@@ -503,22 +647,43 @@ def main():
         t = r["text"]
         r["chars"] = len(t)
         r["bytes"] = neis_bytes(t)
-        r["limit"] = area_limit(r["영역"])
+        if "limit" not in r:
+            r["limit"] = area_limit(r["영역"])
+        ck = set(r.get("checks") or ["banned", "special", "english", "ending", "spell", "spacing", "pred", "view"])
         f = []
         if r["limit"] and r["bytes"] > r["limit"] * 3:
             f.append({"cat": "기재요령", "ranges": [[0, len(t)]], "auto": True, "whole": True,
                       "reason": f"최대 글자 수 초과: {r['bytes']}Byte / 한도 {r['limit']}자({r['limit'] * 3}Byte)",
                       "ref": "R7_글자수 p162"})
-        f += regex_findings(t, BANNED, "기재요령")
-        f += special_findings(t)
-        f += english_findings(t)
-        f += ending_findings(t, kiwi)
-        f += regex_findings(t, SPELL, "맞춤법", has_fix=True)
-        f += yul_findings(t)
-        f += kiwi_typo_findings(t, kiwi)
-        f += spacing_findings(t, kiwi)
-        f += regex_findings(t, UNOBSERVABLE, "서술어추천")
-        f += regex_findings(t, STUDENT_VIEW, "관점추천")
+        if r.get("영역") == "동아리활동":
+            f += club_findings(t)
+        if "banned" in ck:
+            f += regex_findings(t, BANNED, "기재요령")
+        if "special" in ck:
+            f += special_findings(t)
+        if "english" in ck:
+            f += english_findings(t)
+        if "ending" in ck:
+            f += ending_findings(t, kiwi)
+            for x in regex_findings(t, SCHOOL_STYLE, "기재요령"):
+                f.append(x)
+            f += school_date_findings(t, r.get("kind"))
+        if "spell" in ck:
+            f += regex_findings(t, SPELL, "맞춤법", has_fix=True)
+            f += yul_findings(t)
+            f += kiwi_typo_findings(t, kiwi)
+        if "spacing" in ck:
+            joins = [tuple(j) for j in r.get("joins", [])]
+            for x in nnb_spacing_findings(t, kiwi) + (spacing_findings(t, kiwi) if "--kiwi-spacing" in sys.argv else []):
+                s0, e0 = x["ranges"][0]
+                # 쪽 넘김으로 이어 붙인 자리는 원래 띄어쓰기를 알 수 없으므로 후보에서 뺌
+                if any(s0 <= a <= e0 for a, _ in joins):
+                    continue
+                f.append(x)
+        if "pred" in ck:
+            f += regex_findings(t, UNOBSERVABLE, "서술어추천")
+        if "view" in ck:
+            f += regex_findings(t, STUDENT_VIEW, "관점추천")
         r["findings"] = f
     matrix = similarity(records, n, th)
     out = {"meta": {"source": src.name, "ngram": n, "threshold": th,

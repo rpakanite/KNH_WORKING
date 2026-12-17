@@ -43,6 +43,20 @@ def apply(cand, rev, out):
     for i, r in enumerate(d["records"]):
         dec = rv.get(f"#{i}", {})
         conf, drop = set(dec.get("confirm", [])), set(dec.get("drop", []))
+        # confirm_match: [["분류", "표시된 글자"], ...] — 번호 대신 분류와 글자로 후보를 확정
+        for item in dec.get("confirm_match", []):
+            cat, seg = item[0], item[1]
+            hit = [k for k, f in enumerate(r["findings"]) if f["cat"] == cat
+                   and seg in " / ".join(r["text"][a:b] for a, b in f.get("ranges", []))]
+            if not hit:
+                sys.exit(f"#{i}: 확정할 후보 없음 {cat} '{seg}'")
+            conf |= set(hit)
+            if len(item) > 2:  # [분류, 글자, {바꿀 내용}]
+                for k in hit:
+                    r["findings"][k].update(item[2])
+        for cat, seg in dec.get("drop_match", []):
+            drop |= {k for k, f in enumerate(r["findings"]) if f["cat"] == cat
+                     and seg in " / ".join(r["text"][a:b] for a, b in f.get("ranges", []))}
         for k, f in enumerate(r["findings"]):
             if k in conf:
                 f["confirmed"] = True

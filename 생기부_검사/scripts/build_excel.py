@@ -215,7 +215,7 @@ def main():
         vals = [rec.get("반", ""), rec.get("번호", ""), rec.get("이름", ""), rec.get("영역", ""),
                 rich_text(text, fs) if fs else text,
                 f"{len(text)}자 / {b}B" + (f"\n(한도 {lim}자·{lim * 3}B)" if lim else ""),
-                f"{rec.get('sim_max', 0) * 100:.1f}%",
+                "비교 제외" if rec.get("nosim") else f"{rec.get('sim_max', 0) * 100:.1f}%",
                 reasons_rich(fs, {"수정 필요"}), reasons_rich(fs, {"수정 추천"}), corrected(text, fs)]
         for c, v in enumerate(vals, 1):
             cell = ws.cell(row=i, column=c, value=v)
@@ -292,7 +292,8 @@ def main():
     for (ban, area), ms in groups.items():
         members = sorted({m["from"] for m in ms} | {m["to"] for m in ms})
         label = lambda i: " ".join(x for x in (recs[i].get("번호", ""), recs[i].get("이름", "")) if x) or f"#{i + 1}"
-        t = sm.cell(row=r, column=1, value=f"{ban}반 · {area or '영역 미지정'}  (행 학생의 글이 열 학생의 글과 겹치는 비율)")
+        area_label = area.split("|", 1)[1].replace("|", " ") if "|" in area else area
+        t = sm.cell(row=r, column=1, value=f"{ban}반 · {area_label or '영역 미지정'}  (행 학생의 글이 열 학생의 글과 겹치는 비율)")
         t.font = Font(name=FONT, size=11, bold=True)
         r += 1
         for c, i in enumerate(members, 2):
