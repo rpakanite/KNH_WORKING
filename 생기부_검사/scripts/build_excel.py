@@ -181,20 +181,48 @@ def neis_bytes(s):
     return sum(1 if ord(c) < 128 else 3 for c in s)
 
 
-def main():
-    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
-    data = json.loads(src.read_text(encoding="utf-8"))
-    recs = data["records"]
-    wb = Workbook()
+SHEET_ORDER = ["교과 세특", "자율활동", "동아리활동", "진로활동", "행동특성 및 종합의견", "행특(과년도)",
+               "봉사활동", "독서활동", "출결"]
+HEADS = ["반", "번호", "이름", "영역", "원문 (색 표시)", "글자 수 / Byte (한도)", "같은 반 최고 유사도",
+         "수정 필요 사유", "수정 추천 (서술어·관점)", "수정 필요 반영 문장 (참고)"]
+WIDTHS = [5, 8, 9, 12, 70, 14, 11, 60, 50, 60]
 
-    # ---- 시트 1: 검사 결과 ----
-    ws = wb.active
-    ws.title = "검사결과"
-    heads = ["반", "번호", "이름", "영역", "원문 (색 표시)", "글자 수 / Byte (한도)", "같은 반 최고 유사도",
-             "수정 필요 사유", "수정 추천 (서술어·관점)", "수정 필요 반영 문장 (참고)"]
-    widths = [5, 8, 9, 12, 70, 14, 11, 60, 50, 60]
+
+def sheet_of(rec):
+    """레코드가 들어갈 시트(영역) 이름."""
+    kind, area = rec.get("kind", ""), rec.get("영역", "") or ""
+    if kind == "세특" or area.startswith("세특"):
+        return "교과 세특"
+    if kind.startswith("창체") or area.startswith(("자율", "동아리", "진로")):
+        for a in ("자율활동", "동아리활동", "진로활동"):
+            if a in area:
+                return a
+        return "창의적 체험활동"
+    if kind == "행특" or area.startswith("행특") or "행동특성" in area:
+        return "행특(과년도)" if "과년도" in area else "행동특성 및 종합의견"
+    if kind == "봉사" or area.startswith("봉사"):
+        return "봉사활동"
+    if kind == "독서" or area.startswith("독서"):
+        return "독서활동"
+    if kind == "출결" or area.startswith("출결"):
+        return "출결"
+    return area.split("|")[0].split("(")[0].strip() or "기타"
+
+
+def sort_key(rec, i):
+    if rec.get("kind") == "세특":
+        return (rec.get("과목", ""), rec.get("학기", ""), i)
+    return (i,)
+
+
+def safe_title(name):
+    return re.sub(r"[\\/?*\[\]:]", "·", name)[:31]
+
+
+def write_sheet(ws, recs, th):
+    """한 영역의 검사 결과를 시트에 쓰고 [글 수, 수정 필요 글 수, 분류별 건수]를 돌려준다."""
     hdr_fill = PatternFill("solid", fgColor="404040")
-    for c, (h, w) in enumerate(zip(heads, widths), 1):
+    for c, (h, w) in enumerate(zip(HEADS, WIDTHS), 1):
         cell = ws.cell(row=1, column=c, value=h)
         cell.font = Font(name=FONT, bold=True, color="FFFFFF", size=10)
         cell.fill = hdr_fill
@@ -202,14 +230,18 @@ def main():
         cell.border = BORDER
         ws.column_dimensions[get_column_letter(c)].width = w
     ws.freeze_panes = "E2"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(HEADS))}{len(recs) + 1}"
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.print_title_rows = "1:1"
-    th = data.get("meta", {}).get("threshold", 0.25)
+    counts = {k: 0 for k in CATS}
+    flagged = 0
     for i, rec in enumerate(recs, 2):
         text, fs = prepare(rec)
+        for f in fs:
+            counts[f["cat"]] += 1
         lim = rec.get("limit")
         b = rec.get("bytes", neis_bytes(text))
         vals = [rec.get("반", ""), rec.get("번호", ""), rec.get("이름", ""), rec.get("영역", ""),
@@ -230,12 +262,65 @@ def main():
         if rec.get("sim_max", 0) > th:
             ws.cell(row=i, column=7).fill = PatternFill("solid", fgColor=CATS["유사도"][2])
             ws.cell(row=i, column=7).font = Font(name=FONT, size=10, bold=True, color=CATS["유사도"][1])
-        if not any(CATS[f["cat"]][3] == "수정 필요" for f in fs):
+        if any(CATS[f["cat"]][3] == "수정 필요" for f in fs):
+            flagged += 1
+        else:
             ws.cell(row=i, column=8, value="수정 필요 사항 없음").font = Font(name=FONT, size=10, color="808080")
         lines = max(len(text) // 45 + 1, sum(1 for f in fs) + 1)
         ws.row_dimensions[i].height = min(409, 15 * lines + 6)
+    return [len(recs), flagged, counts]
 
-    # ---- 시트 2: 범례 ----
+
+def write_summary(ws, rows):
+    heads = ["영역(시트)", "글 수", "수정 필요 글 수"] + [CATS[k][0] for k in CATS]
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    for c, h in enumerate(heads, 1):
+        cell = ws.cell(row=1, column=c, value=h)
+        cell.font = Font(name=FONT, bold=True, color="FFFFFF", size=10)
+        cell.fill = PatternFill("solid", fgColor="404040")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = BORDER
+        ws.column_dimensions[get_column_letter(c)].width = 22 if c == 1 else 12
+    for r, (name, (n, flagged, counts)) in enumerate(rows, 2):
+        vals = [name, n, flagged] + [counts[k] for k in CATS]
+        for c, v in enumerate(vals, 1):
+            cell = ws.cell(row=r, column=c, value=v)
+            cell.border = BORDER
+            cell.alignment = Alignment(horizontal="left" if c == 1 else "center")
+            color = CATS[list(CATS)[c - 4]][1] if c >= 4 and v else "000000"
+            cell.font = Font(name=FONT, size=10, bold=bool(c >= 4 and v), color=color)
+        ws.cell(row=r, column=1).hyperlink = f"#'{name}'!A1"
+    note = ws.cell(row=len(rows) + 3, column=1,
+                   value="분류별 숫자는 표시된 곳(건) 수, 유사도는 다른 학생과 겹친 구간 수. 영역 이름을 누르면 해당 시트로 이동.")
+    note.font = Font(name=FONT, size=9, color="808080")
+
+
+def main():
+    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+    data = json.loads(src.read_text(encoding="utf-8"))
+    recs = data["records"]
+    wb = Workbook()
+
+    th = data.get("meta", {}).get("threshold", 0.25)
+    hdr_fill = PatternFill("solid", fgColor="404040")
+
+    # ---- 영역별 검사 결과 시트 ----
+    groups = {}
+    for idx, rec in enumerate(recs):
+        groups.setdefault(sheet_of(rec), []).append(idx)
+    names = sorted(groups, key=lambda n: (SHEET_ORDER.index(n) if n in SHEET_ORDER else len(SHEET_ORDER), n))
+    summary = []
+    wb.remove(wb.active)
+    sm_ws = wb.create_sheet("요약")
+    for name in names:
+        ws = wb.create_sheet(safe_title(name))
+        idxs = sorted(groups[name], key=lambda i: sort_key(recs[i], i))
+        summary.append((ws.title, write_sheet(ws, [recs[i] for i in idxs], th)))
+    write_summary(sm_ws, summary)
+
+    # ---- 범례 ----
     lg = wb.create_sheet("범례")
     lg.column_dimensions["A"].width = 22
     lg.column_dimensions["B"].width = 12
@@ -283,7 +368,7 @@ def main():
         cell.alignment = Alignment(wrap_text=True, vertical="top")
         lg.row_dimensions[note_row + j].height = 30 if j else 18
 
-    # ---- 시트 3: 유사도 표 ----
+    # ---- 유사도 표 ----
     sm = wb.create_sheet("유사도")
     groups = {}
     for m in data.get("similarity", []):
